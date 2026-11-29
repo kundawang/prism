@@ -80,6 +80,16 @@ func parseMultiLocalisedUnicode(data []byte) (MultiLocalisedUnicode, error) {
 		return result, err
 	}
 
+	// Each record is at least 12 bytes. Validate the record count and size
+	// against the remaining tag data before iterating, so a forged count cannot
+	// drive unbounded work or allocations.
+	if recordSize < 12 {
+		return result, fmt.Errorf("invalid multi-localised unicode record size %d", recordSize)
+	}
+	if uint64(recordCount)*uint64(recordSize) > uint64(reader.Len()) {
+		return result, fmt.Errorf("multi-localised unicode record table of %d records exceeds tag data length", recordCount)
+	}
+
 	for i := uint32(0); i < recordCount; i++ {
 
 		language := [2]byte{}
@@ -110,7 +120,10 @@ func parseMultiLocalisedUnicode(data []byte) (MultiLocalisedUnicode, error) {
 			return result, err
 		}
 
-		if uint64(stringOffset+stringLength) > uint64(len(data)) {
+		// Validate the string range in 64 bits so stringOffset+stringLength
+		// cannot wrap around and produce an out-of-range slice.
+		if uint64(stringOffset) > uint64(len(data)) ||
+			uint64(stringLength) > uint64(len(data))-uint64(stringOffset) {
 			return result, fmt.Errorf("record exceeds tag data length")
 		}
 
