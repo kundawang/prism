@@ -2,6 +2,7 @@ package webpmeta
 
 import (
 	"fmt"
+	"io"
 
 	"github.com/mandykoh/prism/meta/binary"
 )
@@ -16,11 +17,10 @@ func (ch chunkHeader) String() string {
 }
 
 func readChunkHeader(r binary.Reader) (ch chunkHeader, err error) {
-	bytesRead, err := r.Read(ch.ChunkType[:])
-	if err != nil {
-		return ch, err
-	}
-	if bytesRead != len(ch.ChunkType) {
+	if _, err := io.ReadFull(r, ch.ChunkType[:]); err != nil {
+		if err == io.EOF {
+			return ch, err
+		}
 		return ch, fmt.Errorf("unexpected EOF reading chunk type")
 	}
 
