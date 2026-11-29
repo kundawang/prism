@@ -13,11 +13,12 @@
 * Conversion to and from CIE xyY, CIE XYZ, and CIE Lab
 * Chromatic adaptation in XYZ space between different white points
 * Extracting metadata (including ICC profile) from PNG, JPEG, and WebP files
+* Interpreting RGB ICC profiles that use the matrix/TRC model
 
 Still missing:
 
 * Embedding of tagged colour profiles in image
-* Exposing colour data from ICC profiles (to enable conversions between arbitrary profiles)
+* Exposing colour data from LUT-based ICC profiles
 * Rendering intent support
 * CMYK support
 
@@ -111,6 +112,27 @@ description, err := iccProfile.Description()  // eg. "sRGB IEC61966-2.1"
 ```
 
 If no profile exists, `nil` is returned without an error.
+
+An RGB ICC profile using the matrix/TRC model can be used to convert between
+its encoded colour values and the D50 profile connection space (PCS) in CIE XYZ:
+
+```go
+rgbSpace, err := iccProfile.RGBColorSpace()
+if err != nil {
+    // The profile is not a supported matrix/TRC RGB profile
+    panic(err)
+}
+
+xyz, err := rgbSpace.EncodedToXYZ(icc.RGBColor{R: 1, G: 0, B: 0})
+rgb, err := rgbSpace.XYZToEncoded(xyz) // Convert back
+```
+
+Only profiles whose data colour space is RGB and whose connection space is XYZ
+are supported. Colourant tags must be `XYZ ` tags and tone response curves may
+be `curv` (identity, gamma, or sampled) or `para` (function types 0–4) tags.
+Profiles requiring a LUT-based transform are rejected. Encoded values outside
+0.0–1.0 are clipped, and XYZ values outside the profile’s gamut are clipped
+per channel when converting back to encoded RGB.
 
 `autometa.Load` delegates to format-specific loaders like `jpegmeta.Load` and `pngmeta.Load`; these can be used instead if you know the format of image.
 

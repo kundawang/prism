@@ -14,6 +14,19 @@ func (t *TagTable) add(sig Signature, data []byte) {
 	t.entries[sig] = data
 }
 
+// get returns the data for the tag with the specified signature, and whether
+// the tag exists.
+func (t *TagTable) get(sig Signature) ([]byte, bool) {
+	data, ok := t.entries[sig]
+	return data, ok
+}
+
+// contains returns whether a tag with the specified signature exists.
+func (t *TagTable) contains(sig Signature) bool {
+	_, ok := t.entries[sig]
+	return ok
+}
+
 func (t *TagTable) getProfileDescription() (string, error) {
 	data := t.entries[DescSignature]
 
