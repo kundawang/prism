@@ -165,6 +165,20 @@ outputImg.SetNRGBA(x, y, sc.ToNRGBA(alpha)) // Write sRGB-encoded value to outpu
 ```
 
 
+### Whole-image conversion to sRGB
+
+When you don’t need to inspect individual pixels, [`ConvertImageToSRGB`](https://pkg.go.dev/github.com/mandykoh/prism#ConvertImageToSRGB) applies the correct transfer curve, primaries, and white point for a named source colour space to an entire image in one call, and returns a new sRGB image with the same bounds:
+
+```go
+srgbImg, err := prism.ConvertImageToSRGB(inputImg, prism.ColorSpaceDisplayP3, parallelism)
+if err != nil {
+    panic(err)
+}
+```
+
+Unlike assembling the per-pixel conversion by hand, this automatically applies chromatic adaptation when the source white point differs from sRGB’s D65 (for example Pro Photo RGB’s D50), preserves alpha, and handles premultiplied input correctly (semi-transparent colours are not darkened). It accepts 8-bit `image.NRGBA`/`image.RGBA` and 16-bit `image.NRGBA64`/`image.RGBA64` sources, and produces the corresponding non-premultiplied image type.
+
+
 ### Chromatic adaptation
 
 Adobe RGB (1998) and sRGB are both specified referring to a standard D65 white point. However, Pro Photo RGB references a D50 white point. When converting between white points, a chromatic adaptation is required to compensate for a shift in warmness/coolness that would otherwise occur.
