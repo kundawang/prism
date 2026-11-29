@@ -13,6 +13,7 @@ type Data struct {
 	BitsPerComponent uint32
 	iccProfileData   []byte
 	iccProfileErr    error
+	colorDescription ColorDescription
 }
 
 // ICCProfile returns an extracted ICC profile from this metadata.
@@ -46,4 +47,18 @@ func (md *Data) SetICCProfileData(data []byte) {
 func (md *Data) SetICCProfileError(err error) {
 	md.iccProfileData = nil
 	md.iccProfileErr = err
+}
+
+// ColorDescription returns the colour space declaration selected from the
+// image's metadata.
+//
+// If no recognisable colour declaration was found, the returned description
+// has kind ColorDescriptionUnknown.
+func (md *Data) ColorDescription() ColorDescription {
+	return md.colorDescription
+}
+
+// SetColorDescription records the selected colour space declaration.
+func (md *Data) SetColorDescription(desc ColorDescription) {
+	md.colorDescription = desc
 }
